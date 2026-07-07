@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard NPS — Cliken Web</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --y1:#f9db03;--y2:#f9b903;
+  --ink:#1a1a1a;--ink2:#444;--ink3:#888;
+  --bg:#f4f4f2;--surface:#fff;--surface2:#f9f9f8;
+  --border:#e2e2de;--border2:#d0d0ca;
+  --green:#1a7f3c;--green-bg:#eaf7ef;
+  --orange:#b45309;--orange-bg:#fff8eb;
+  --red:#c0392b;--red-bg:#fdecea;
+  --r:10px;--r2:6px;
+}
+html,body{min-height:100vh;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+
+#app{min-height:100vh;display:flex;flex-direction:column}
+header{background:var(--ink);padding:0 28px;height:56px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+header img.logo{height:28px}
+.logout-btn{background:none;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.55);font-size:12px;padding:4px 10px;border-radius:var(--r2);cursor:pointer;transition:all .15s}
+.logout-btn:hover{border-color:rgba(255,255,255,.5);color:#fff}
+
+.screen{display:none}
+.screen.on{display:block}
+main{flex:1;padding:32px 20px 48px;display:flex;justify-content:center}
+.pane{width:100%;max-width:400px}
+.pane-wide{width:100%;max-width:920px}
+
+/* LOGIN */
+.login-shell{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+.login-head{background:var(--ink);padding:32px 28px 28px;text-align:center}
+.login-head img{height:32px;margin-bottom:18px;display:block;margin-left:auto;margin-right:auto}
+.login-head h2{font-size:18px;font-weight:700;color:#fff}
+.login-body{padding:28px}
+.login-body label{display:block;font-size:11px;font-weight:700;color:var(--ink3);letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
+.pin-input{width:100%;padding:12px 16px;border-radius:var(--r2);border:1.5px solid var(--border);font-size:20px;letter-spacing:.3em;text-align:center;font-family:monospace;color:var(--ink);background:var(--surface);outline:none;margin-bottom:16px}
+.pin-input:focus{border-color:var(--y1)}
+.login-btn{width:100%;padding:13px;border-radius:var(--r2);border:none;background:var(--y1);color:var(--ink);font-size:14px;font-weight:700;cursor:pointer}
+.login-btn:hover{background:var(--y2)}
+.login-error{font-size:12px;color:var(--red);margin-bottom:14px;min-height:18px;text-align:center;font-weight:500}
+.login-hint{font-size:11px;color:var(--ink3);text-align:center;margin-top:14px;line-height:1.6}
+
+/* DASHBOARD */
+.dash-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.dash-top h2{font-size:20px;font-weight:700}
+.refresh-btn{background:none;border:1.5px solid var(--border2);color:var(--ink2);font-size:12px;font-weight:600;padding:7px 14px;border-radius:999px;cursor:pointer;transition:all .15s}
+.refresh-btn:hover{border-color:var(--y2)}
+.sync-line{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink3);margin-bottom:16px}
+.dot{width:7px;height:7px;border-radius:50%}
+.sync-ok .dot{background:var(--green)}
+.sync-err .dot{background:var(--red)}
+.filters{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.pill{padding:5px 13px;border-radius:999px;font-size:12px;font-weight:500;border:1.5px solid var(--border);background:var(--surface);color:var(--ink3);cursor:pointer;transition:all .15s}
+.pill:hover{border-color:var(--y2)}
+.pill.on{background:var(--ink);border-color:var(--ink);color:var(--y1)}
+
+.kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--border);border-radius:var(--r2);padding:14px 16px}
+.kpi .lbl{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+.kpi .val{font-size:28px;font-weight:700;color:var(--ink)}
+.kpi .sub{font-size:11px;margin-top:4px;color:var(--ink3)}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;margin-bottom:14px}
+.card-lbl{font-size:10px;font-weight:700;color:var(--ink3);text-transform:uppercase;letter-spacing:.07em;margin-bottom:16px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+.dist-row{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.dist-name{width:96px;font-size:12px;font-weight:600;color:var(--ink2)}
+.dist-track{flex:1;height:10px;border-radius:5px;background:var(--surface2);overflow:hidden}
+.dist-fill{height:100%;border-radius:5px}
+.dist-pct{width:40px;text-align:right;font-size:12px;font-weight:700;color:var(--ink)}
+
+.bar-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.bar-name{width:110px;font-size:12px;color:var(--ink2);font-weight:600}
+.bar-track{flex:1;height:9px;border-radius:5px;background:var(--surface2);position:relative;overflow:visible}
+.bar-fill{height:100%;border-radius:5px;background:var(--y1)}
+.bar-fill.neg{background:var(--red)}
+.bar-val{width:40px;text-align:right;font-size:12px;font-weight:700}
+
+.comments-toolbar{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.comment-item{border-bottom:1px solid var(--border);padding:14px 0}
+.comment-item:last-child{border-bottom:none}
+.comment-top{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.score-chip{font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px}
+.score-chip.promoteur{background:var(--green-bg);color:var(--green)}
+.score-chip.passif{background:var(--orange-bg);color:var(--orange)}
+.score-chip.detracteur{background:var(--red-bg);color:var(--red)}
+.comment-client{font-size:13px;font-weight:600;color:var(--ink)}
+.comment-meta{font-size:11px;color:var(--ink3)}
+.comment-txt{font-size:13px;color:var(--ink2);line-height:1.55}
+.empty{font-size:12px;color:var(--ink3);padding:8px 0}
+
+footer{text-align:center;font-size:11px;color:var(--ink3);padding:14px}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <img class="logo" src="Cliken_Logo_horizontaldark.png" alt="Cliken Web">
+    <button class="logout-btn" id="logout-btn" style="display:none" onclick="logout()">Se d&eacute;connecter</button>
+  </header>
+
+  <main>
+    <!-- LOGIN -->
+    <div id="s-login" class="screen on pane">
+      <div class="login-shell">
+        <div class="login-head">
+          <img src="Cliken_Logo_rondlight.png" alt="">
+          <h2>Dashboard NPS</h2>
+        </div>
+        <div class="login-body">
+          <label for="pin">Code PIN</label>
+          <input class="pin-input" id="pin" type="password" inputmode="numeric" maxlength="6" placeholder="••••">
+          <p class="login-error" id="login-err"></p>
+          <button class="login-btn" onclick="tryLogin()">Acc&eacute;der au dashboard</button>
+          <p class="login-hint">Acc&egrave;s r&eacute;serv&eacute; &agrave; l'&eacute;quipe Cliken Web.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div id="s-dash" class="screen pane-wide">
+      <div class="dash-top">
+        <h2>Net Promoter Score</h2>
+        <button class="refresh-btn" onclick="loadData()">&#8635; Actualiser</button>
+      </div>
+      <div class="sync-line" id="sync-line"></div>
+      <div class="filters" id="filters"></div>
+
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Score NPS</div><div class="val" id="kv-nps">—</div><div class="sub" id="kd-nps"></div></div>
+        <div class="kpi"><div class="lbl">R&eacute;ponses</div><div class="val" id="kv-count">—</div><div class="sub" id="kd-count"></div></div>
+        <div class="kpi"><div class="lbl">Promoteurs</div><div class="val" id="kv-promo">—</div><div class="sub">note 9-10</div></div>
+        <div class="kpi"><div class="lbl">D&eacute;tracteurs</div><div class="val" id="kv-detra">—</div><div class="sub">note 0-6</div></div>
+      </div>
+
+      <div class="card">
+        <p class="card-lbl">&Eacute;volution du NPS dans le temps</p>
+        <div style="position:relative;width:100%;height:200px"><canvas id="tc" role="img" aria-label="Courbe d'&eacute;volution du NPS">Graphique de tendance NPS.</canvas></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <p class="card-lbl">R&eacute;partition des r&eacute;ponses</p>
+          <div id="dist-rows"></div>
+        </div>
+        <div class="card">
+          <p class="card-lbl">NPS par CSM</p>
+          <div id="csm-bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="card-lbl">Commentaires clients</p>
+        <div class="comments-toolbar" id="comments-filter"></div>
+        <div id="comments-list"></div>
+      </div>
+    </div>
+  </main>
+  <footer>&copy; 2026 Cliken Web &mdash; Usage interne confidentiel</footer>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────
+   CONFIGURATION — à adapter lors du déploiement
+   ───────────────────────────────────────────────────────── */
+const GAS_ENDPOINT = "REMPLACER_PAR_URL_APPS_SCRIPT"; // URL /exec du Google Apps Script
+const GAS_TOKEN = "cliken2026"; // doit correspondre à TOKEN dans Code.gs
+const DASH_PIN = "2026"; // code d'accès au dashboard — à changer
+
+let allData = [];
+let fCSM = 'Toutes';
+let fCat = 'toutes';
+let chartI = null;
+
+/* ── LOGIN ── */
+function tryLogin(){
+  const v = document.getElementById('pin').value;
+  if(v === DASH_PIN){
+    document.getElementById('s-login').classList.remove('on');
+    document.getElementById('s-dash').classList.add('on');
+    document.getElementById('logout-btn').style.display='inline-block';
+    loadData();
+  } else {
+    document.getElementById('login-err').textContent = 'Code incorrect.';
+  }
+}
+function logout(){
+  document.getElementById('s-dash').classList.remove('on');
+  document.getElementById('s-login').classList.add('on');
+  document.getElementById('logout-btn').style.display='none';
+  document.getElementById('pin').value='';
+}
+document.getElementById('pin').addEventListener('keydown', e=>{ if(e.key==='Enter') tryLogin(); });
+
+/* ── DATA LOADING ── */
+async function loadData(){
+  const sl = document.getElementById('sync-line');
+  sl.className='sync-line';
+  sl.innerHTML='<span class="dot" style="background:#ccc"></span>Chargement…';
+  try{
+    const url = GAS_ENDPOINT + (GAS_ENDPOINT.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(GAS_TOKEN);
+    const res = await fetch(url);
+    const json = await res.json();
+    if(json.error) throw new Error(json.error);
+    allData = json.responses || [];
+    sl.className='sync-line sync-ok';
+    sl.innerHTML='<span class="dot"></span>Connect&eacute; &agrave; Google Sheets &middot; '+allData.length+' r&eacute;ponse(s)';
+    buildFilters();
+    render();
+  }catch(e){
+    sl.className='sync-line sync-err';
+    sl.innerHTML='<span class="dot"></span>Impossible de charger les donn&eacute;es — v&eacute;rifiez GAS_ENDPOINT dans le code';
+  }
+}
+
+function buildFilters(){
+  const csms = ['Toutes', ...new Set(allData.map(x=>x.csm).filter(Boolean))];
+  const row = document.getElementById('filters');
+  row.innerHTML='';
+  csms.forEach(c=>{
+    const p=document.createElement('button');
+    p.className='pill'+(c===fCSM?' on':'');
+    p.textContent=c;
+    p.onclick=()=>{fCSM=c; buildFilters(); render();};
+    row.appendChild(p);
+  });
+}
+
+function scoped(){
+  return fCSM==='Toutes' ? allData : allData.filter(x=>x.csm===fCSM);
+}
+
+function npsOf(v){
+  if(!v.length) return null;
+  const promo = v.filter(x=>x.category==='promoteur').length;
+  const detra = v.filter(x=>x.category==='detracteur').length;
+  return Math.round((promo/v.length - detra/v.length)*100);
+}
+
+function render(){
+  const v = scoped();
+  const nps = npsOf(v);
+  document.getElementById('kv-nps').textContent = nps===null ? '—' : (nps>0?'+':'')+nps;
+  document.getElementById('kd-nps').textContent = nps===null ? '' : (nps>=50?'Excellent':nps>=0?'Correct':'À surveiller');
+  document.getElementById('kv-count').textContent = v.length;
+  document.getElementById('kd-count').textContent = fCSM==='Toutes' ? 'tous CSM' : fCSM;
+  const promo = v.filter(x=>x.category==='promoteur').length;
+  const detra = v.filter(x=>x.category==='detracteur').length;
+  document.getElementById('kv-promo').textContent = v.length ? Math.round(promo/v.length*100)+'%' : '—';
+  document.getElementById('kv-detra').textContent = v.length ? Math.round(detra/v.length*100)+'%' : '—';
+
+  renderChart(v);
+  renderDist(v);
+  renderCSMBars();
+  buildCommentsFilter();
+  renderComments(v);
+}
+
+function renderChart(v){
+  if(chartI){chartI.destroy();chartI=null;}
+  if(!v.length)return;
+  const byMonth={};
+  v.forEach(x=>{
+    const d=new Date(x.ts);
+    const key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+    if(!byMonth[key])byMonth[key]=[];
+    byMonth[key].push(x);
+  });
+  const months=Object.keys(byMonth).sort();
+  chartI=new Chart(document.getElementById('tc'),{
+    type:'line',
+    data:{labels:months.map(m=>new Date(m+'-01').toLocaleDateString('fr-FR',{month:'short',year:'2-digit'})),
+      datasets:[{label:'NPS',
+        data:months.map(m=>npsOf(byMonth[m])),
+        borderColor:'#f9b903',backgroundColor:'rgba(249,185,3,.08)',
+        borderWidth:2.5,pointBackgroundColor:'#f9db03',pointBorderColor:'#f9b903',
+        pointRadius:4,fill:true,tension:.35}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{y:{min:-100,max:100,ticks:{stepSize:50,font:{size:11}},grid:{color:'rgba(0,0,0,.06)'}},
+        x:{ticks:{font:{size:11}},grid:{display:false}}}}});
+}
+
+function renderDist(v){
+  const el=document.getElementById('dist-rows');
+  if(!v.length){el.innerHTML='<p class="empty">Aucune donn&eacute;e.</p>';return;}
+  const cats=[{k:'promoteur',l:'Promoteurs (9-10)',c:'#1a7f3c'},{k:'passif',l:'Passifs (7-8)',c:'#b45309'},{k:'detracteur',l:'D&eacute;tracteurs (0-6)',c:'#c0392b'}];
+  el.innerHTML=cats.map(c=>{
+    const n=v.filter(x=>x.category===c.k).length;
+    const p=v.length?Math.round(n/v.length*100):0;
+    return `<div class="dist-row"><span class="dist-name">${c.l}</span><div class="dist-track"><div class="dist-fill" style="width:${p}%;background:${c.c}"></div></div><span class="dist-pct">${p}%</span></div>`;
+  }).join('');
+}
+
+function renderCSMBars(){
+  const el=document.getElementById('csm-bars');
+  const csms=[...new Set(allData.map(x=>x.csm).filter(Boolean))];
+  if(!csms.length){el.innerHTML='<p class="empty">Aucune donn&eacute;e CSM.</p>';return;}
+  const rows=csms.map(c=>{
+    const cv=allData.filter(x=>x.csm===c);
+    return {c, n:npsOf(cv), count:cv.length};
+  }).sort((a,b)=>b.n-a.n);
+  el.innerHTML=rows.map(r=>{
+    const width=Math.abs(r.n)/2;
+    return `<div class="bar-row"><span class="bar-name">${r.c}</span><div class="bar-track"><div class="bar-fill${r.n<0?' neg':''}" style="width:${width}%"></div></div><span class="bar-val">${r.n>0?'+':''}${r.n}</span></div>`;
+  }).join('');
+}
+
+function buildCommentsFilter(){
+  const row=document.getElementById('comments-filter');
+  const opts=[{k:'toutes',l:'Tous'},{k:'detracteur',l:'D&eacute;tracteurs'},{k:'passif',l:'Passifs'},{k:'promoteur',l:'Promoteurs'}];
+  row.innerHTML=opts.map(o=>`<button class="pill${fCat===o.k?' on':''}" onclick="setCatFilter('${o.k}')">${o.l}</button>`).join('');
+}
+function setCatFilter(k){fCat=k;buildCommentsFilter();renderComments(scoped());}
+
+function renderComments(v){
+  const el=document.getElementById('comments-list');
+  let list=v.filter(x=>x.comment && x.comment.trim());
+  if(fCat!=='toutes') list=list.filter(x=>x.category===fCat);
+  list=list.sort((a,b)=>new Date(b.ts)-new Date(a.ts));
+  if(!list.length){el.innerHTML='<p class="empty">Aucun commentaire pour cette s&eacute;lection.</p>';return;}
+  el.innerHTML=list.map(x=>{
+    const d=new Date(x.ts).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'});
+    return `<div class="comment-item">
+      <div class="comment-top">
+        <span class="score-chip ${x.category}">${x.score}/10</span>
+        <span class="comment-client">${x.clientName||x.clientId||'Client'}</span>
+        <span class="comment-meta">${x.csm?('&middot; '+x.csm+' '):''}&middot; ${d}</span>
+      </div>
+      <p class="comment-txt">${(x.comment||'').replace(/</g,'&lt;')}</p>
+    </div>`;
+  }).join('');
+}
+</script>
+</body>
+</html>

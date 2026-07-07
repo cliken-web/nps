@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Votre avis compte — Cliken Web</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --y1:#f9db03;--y2:#f9b903;
+  --ink:#1a1a1a;--ink2:#444;--ink3:#888;
+  --bg:#f4f4f2;--surface:#fff;--surface2:#f9f9f8;
+  --border:#e2e2de;--border2:#d0d0ca;
+  --green:#1a7f3c;--green-bg:#eaf7ef;
+  --orange:#b45309;--orange-bg:#fff8eb;
+  --red:#c0392b;--red-bg:#fdecea;
+  --r:14px;--r2:8px;
+}
+html,body{min-height:100vh;font-family:'Segoe UI',system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+body{display:flex;justify-content:center;padding:32px 16px}
+.wrap{width:100%;max-width:560px}
+.logo-row{text-align:center;margin-bottom:22px}
+.logo-row img{height:34px}
+.shell{background:var(--surface);border-radius:var(--r);border:1px solid var(--border);overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.head{background:var(--ink);padding:34px 32px 28px;text-align:center}
+.head .eyebrow{font-size:11px;color:var(--y1);letter-spacing:.12em;text-transform:uppercase;font-weight:700;margin-bottom:12px}
+.head h1{font-size:21px;font-weight:700;color:#fff;line-height:1.35}
+.head p{font-size:13px;color:rgba(255,255,255,.45);margin-top:10px}
+.body{padding:30px 32px 34px}
+
+.screen{display:none}
+.screen.on{display:block}
+
+.q-label{font-size:14px;font-weight:600;color:var(--ink);margin-bottom:6px;line-height:1.45}
+.q-sub{font-size:12px;color:var(--ink3);margin-bottom:20px}
+
+.scale{display:grid;grid-template-columns:repeat(11,1fr);gap:5px;margin-bottom:10px}
+.sc-btn{aspect-ratio:1;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);font-size:14px;font-weight:700;color:var(--ink2);cursor:pointer;transition:all .12s;display:flex;align-items:center;justify-content:center}
+.sc-btn:hover{border-color:var(--y2);transform:translateY(-2px)}
+.sc-btn.on{border-color:var(--ink);background:var(--y1);color:var(--ink);transform:translateY(-2px);box-shadow:0 0 0 3px rgba(249,219,3,.28)}
+.scale-legend{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-bottom:26px}
+
+.followup{margin-top:6px;animation:fadein .25s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+.followup textarea{width:100%;min-height:96px;padding:13px 14px;border-radius:var(--r2);border:1.5px solid var(--border);font-family:inherit;font-size:14px;color:var(--ink);resize:vertical;outline:none;transition:border-color .15s}
+.followup textarea:focus{border-color:var(--y2)}
+.followup .q-label{margin-bottom:10px}
+
+.submit-btn{width:100%;padding:14px;border-radius:var(--r2);border:none;background:var(--y1);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer;opacity:.35;pointer-events:none;transition:opacity .2s,background .15s;margin-top:24px;letter-spacing:.01em}
+.submit-btn.on{opacity:1;pointer-events:auto}
+.submit-btn.on:hover{background:var(--y2)}
+.submit-err{font-size:12px;color:var(--red);text-align:center;margin-top:10px;min-height:16px}
+
+.thanks{padding:56px 32px 52px;text-align:center}
+.thanks-icon{font-size:52px;margin-bottom:18px;display:block}
+.thanks h2{font-size:20px;font-weight:700;margin-bottom:8px}
+.thanks p{font-size:14px;color:var(--ink2);line-height:1.6}
+
+.foot{text-align:center;font-size:11px;color:var(--ink3);margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="logo-row"><img src="Cliken_Logo_horizontaldark.png" alt="Cliken Web"></div>
+  <div class="shell">
+
+    <div class="head">
+      <div class="eyebrow">Votre avis compte</div>
+      <h1 id="head-title">Bonjour, une minute pour nous aider&nbsp;?</h1>
+      <p>Votre retour nous permet d'am&eacute;liorer nos services au quotidien.</p>
+    </div>
+
+    <div class="body">
+
+      <!-- ── ÉCRAN 1 : NOTE NPS ── -->
+      <div id="s-note" class="screen on">
+        <p class="q-label">Sur une &eacute;chelle de 0 &agrave; 10, quelle est la probabilit&eacute; que vous recommandiez Cliken Web &agrave; un(e) proche ou un(e) coll&egrave;gue&nbsp;?</p>
+        <p class="q-sub">0 = pas du tout probable &middot; 10 = tr&egrave;s probable</p>
+        <div class="scale" id="scale"></div>
+        <div class="scale-legend"><span>0</span><span>10</span></div>
+
+        <div id="followup" class="followup" style="display:none">
+          <p class="q-label" id="followup-label"></p>
+          <textarea id="comment" placeholder="Votre r&eacute;ponse (facultatif)"></textarea>
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="submitNPS()">Envoyer ma r&eacute;ponse</button>
+        <p class="submit-err" id="submit-err"></p>
+      </div>
+
+      <!-- ── ÉCRAN 2 : MERCI ── -->
+      <div id="s-thanks" class="screen">
+        <div class="thanks">
+          <span class="thanks-icon" id="thanks-icon">🙏</span>
+          <h2>Merci pour votre retour&nbsp;!</h2>
+          <p>Votre r&eacute;ponse a bien &eacute;t&eacute; enregistr&eacute;e.<br>Toute l'&eacute;quipe Cliken Web vous remercie pour ce temps accord&eacute;.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+  <p class="foot">Cliken Web &middot; enqu&ecirc;te de satisfaction confidentielle</p>
+</div>
+
+<script>
+/* ─────────────────────────────────────────────────────────
+   CONFIGURATION — à adapter lors du déploiement
+   ───────────────────────────────────────────────────────── */
+const GAS_ENDPOINT = "REMPLACER_PAR_URL_APPS_SCRIPT"; // URL /exec du Google Apps Script
+
+/* ── Paramètres client passés dans le lien personnalisé ── */
+const params = new URLSearchParams(window.location.search);
+const clientId   = params.get('id')   || '';
+const clientName = params.get('nom')  || params.get('name') || '';
+const csm        = params.get('csm')  || '';
+
+if(clientName){
+  document.getElementById('head-title').textContent = 'Bonjour '+clientName+', une minute pour nous aider ?';
+}
+
+/* ── Construction de l'échelle 0-10 ── */
+let score = null;
+const scaleEl = document.getElementById('scale');
+for(let i=0;i<=10;i++){
+  const b=document.createElement('button');
+  b.className='sc-btn';b.textContent=i;b.type='button';
+  b.onclick=()=>selectScore(i,b);
+  scaleEl.appendChild(b);
+}
+
+function category(s){
+  if(s>=9) return 'promoteur';
+  if(s>=7) return 'passif';
+  return 'detracteur';
+}
+
+const FOLLOWUP_TEXT = {
+  promoteur:  "Qu'est-ce qui vous plaît le plus dans votre collaboration avec Cliken Web ?",
+  passif:     "Que pourrions-nous améliorer pour mériter un 9 ou un 10 ?",
+  detracteur: "Qu'est-ce qui explique cette note ? Comment pourrions-nous nous améliorer ?"
+};
+
+function selectScore(i,btn){
+  score=i;
+  document.querySelectorAll('.sc-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  const fu=document.getElementById('followup');
+  fu.style.display='block';
+  document.getElementById('followup-label').textContent=FOLLOWUP_TEXT[category(i)];
+  document.getElementById('submit-btn').classList.add('on');
+}
+
+async function submitNPS(){
+  if(score===null)return;
+  const btn=document.getElementById('submit-btn');
+  const errEl=document.getElementById('submit-err');
+  btn.classList.remove('on');btn.textContent='Envoi en cours…';errEl.textContent='';
+
+  const payload={
+    ts: new Date().toISOString(),
+    clientId, clientName, csm,
+    score, category: category(score),
+    comment: document.getElementById('comment').value.trim()
+  };
+
+  try{
+    if(GAS_ENDPOINT && GAS_ENDPOINT.indexOf('http')===0){
+      await fetch(GAS_ENDPOINT,{
+        method:'POST',
+        headers:{'Content-Type':'text/plain;charset=utf-8'}, // évite le preflight CORS
+        body:JSON.stringify(payload)
+      });
+    }
+    showThanks(score);
+  }catch(e){
+    btn.classList.add('on');btn.textContent='Envoyer ma réponse';
+    errEl.textContent="Une erreur est survenue, merci de réessayer.";
+  }
+}
+
+function showThanks(s){
+  const icon = s>=9?'🎉' : s>=7?'🙏' : '💬';
+  document.getElementById('thanks-icon').textContent=icon;
+  document.getElementById('s-note').classList.remove('on');
+  document.getElementById('s-thanks').classList.add('on');
+}
+</script>
+</body>
+</html>
